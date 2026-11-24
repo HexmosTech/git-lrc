@@ -13,16 +13,19 @@ func ConvertToJSONData(data *HTMLTemplateData) *JSONTemplateData {
 					comments = make([]JSONCommentData, len(line.Comments))
 					for l, comment := range line.Comments {
 						comments[l] = JSONCommentData{
-							Severity:    comment.Severity,
-							Confidence:  comment.Confidence,
-							Type:        comment.Type,
-							BadgeClass:  comment.BadgeClass,
-							Category:    comment.Category,
-							Subcategory: comment.Subcategory,
-							Content:     comment.Content,
-							HasCategory: comment.HasCategory,
-							Line:        comment.Line,
-							FilePath:    comment.FilePath,
+							Severity:     comment.Severity,
+							Confidence:   comment.Confidence,
+							Type:         comment.Type,
+							BadgeClass:   comment.BadgeClass,
+							Category:     comment.Category,
+							Subcategory:  comment.Subcategory,
+							Content:      comment.Content,
+							HasCategory:  comment.HasCategory,
+							Line:         comment.Line,
+							FilePath:     comment.FilePath,
+							Source:       comment.Source,
+							ToolName:     comment.ToolName,
+							ToolCategory: comment.ToolCategory,
 						}
 					}
 				}

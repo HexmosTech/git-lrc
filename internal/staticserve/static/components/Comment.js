@@ -4,6 +4,14 @@ import { waitForPreact, getBadgeClass, copyToClipboard } from './utils.js';
 import { getFeedbackPopup } from './FeedbackPopup.js';
 import { getRiskBadge } from './RiskBadge.js';
 
+function getToolCategory(comment, fallbackCategory) {
+    if (!comment) return fallbackCategory || '';
+    if (typeof comment === 'object') {
+        return comment.ToolCategory || comment.tool_category || comment.Category || fallbackCategory || '';
+    }
+    return fallbackCategory || 'Static Tools';
+}
+
 export async function createComment() {
     const { html, useEffect, useState } = await waitForPreact();
     const FeedbackPopup = await getFeedbackPopup();
@@ -158,7 +166,10 @@ export async function createComment() {
                                     <div class="comment-header">
                                         <div class="comment-header-main">
                                             <span class="comment-badge ${badgeClass}">${comment.Severity}</span>
-                                            ${comment.ToolName ? html`<span class="comment-tool-badge">${comment.ToolName}</span>` : ''}
+                                            ${comment.ToolName ? html`
+                                                <span class="comment-tool-category-badge">${getToolCategory(comment, comment.Category)}</span>
+                                                <span class="comment-tool-badge">${comment.ToolName}</span>
+                                            ` : null}
                                             <span class="comment-location">${filePath}${lineLabel}</span>
                                             ${renderTimingLabel && html`
                                                 <span class="comment-arrival">${renderTimingLabel}</span>

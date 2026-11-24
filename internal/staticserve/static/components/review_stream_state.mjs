@@ -108,7 +108,9 @@ export function normalizeStreamedComment(rawComment) {
         return null;
     }
 
+    const source = String(rawComment.Source ?? rawComment.source ?? '').trim();
     const toolName = String(rawComment.ToolName ?? rawComment.tool_name ?? rawComment.toolName ?? '').trim();
+    const toolCategory = String(rawComment.ToolCategory ?? rawComment.tool_category ?? rawComment.toolCategory ?? '').trim();
     const res = {
         file_path: filePath,
         line: line,
@@ -119,8 +121,14 @@ export function normalizeStreamedComment(rawComment) {
         category: String(rawComment.Category ?? rawComment.category ?? 'review').trim() || 'review',
         subcategory: String(rawComment.Subcategory ?? rawComment.subcategory ?? '').trim(),
     };
+    if (source) {
+        res.source = source;
+    }
     if (toolName) {
         res.tool_name = toolName;
+    }
+    if (toolCategory) {
+        res.tool_category = toolCategory;
     }
     return res;
 }

@@ -138,16 +138,19 @@ func prepareComments(comments []reviewmodel.DiffReviewComment, filePath string) 
 		}
 
 		out[i] = HTMLCommentData{
-			Severity:    strings.ToUpper(severity),
-			Confidence:  comment.Confidence,
-			Type:        comment.Type,
-			BadgeClass:  badgeClass,
-			Category:    comment.Category,
-			Subcategory: comment.Subcategory,
-			Content:     comment.Content,
-			HasCategory: comment.Category != "",
-			Line:        comment.Line,
-			FilePath:    filePath,
+			Severity:     strings.ToUpper(severity),
+			Confidence:   comment.Confidence,
+			Type:         comment.Type,
+			BadgeClass:   badgeClass,
+			Category:     comment.Category,
+			Subcategory:  comment.Subcategory,
+			Content:      comment.Content,
+			HasCategory:  comment.Category != "",
+			Line:         comment.Line,
+			FilePath:     filePath,
+			Source:       comment.Source,
+			ToolName:     comment.ToolName,
+			ToolCategory: comment.ToolCategory,
 		}
 	}
 

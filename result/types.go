@@ -46,16 +46,19 @@ type HTMLLineData struct {
 }
 
 type HTMLCommentData struct {
-	Severity    string
-	Confidence  string
-	Type        string
-	BadgeClass  string
-	Category    string
-	Subcategory string
-	Content     string
-	HasCategory bool
-	Line        int
-	FilePath    string
+	Severity     string
+	Confidence   string
+	Type         string
+	BadgeClass   string
+	Category     string
+	Subcategory  string
+	Content      string
+	HasCategory  bool
+	Line         int
+	FilePath     string
+	Source       string
+	ToolName     string
+	ToolCategory string
 }
 
 // JSONTemplateData is the structure serialized for the frontend app.
@@ -102,14 +105,17 @@ type JSONLineData struct {
 }
 
 type JSONCommentData struct {
-	Severity    string `json:"Severity"`
-	Confidence  string `json:"Confidence"`
-	Type        string `json:"Type"`
-	BadgeClass  string `json:"BadgeClass"`
-	Category    string `json:"Category"`
-	Subcategory string `json:"Subcategory"`
-	Content     string `json:"Content"`
-	HasCategory bool   `json:"HasCategory"`
-	Line        int    `json:"Line"`
-	FilePath    string `json:"FilePath"`
+	Severity     string `json:"Severity"`
+	Confidence   string `json:"Confidence"`
+	Type         string `json:"Type"`
+	BadgeClass   string `json:"BadgeClass"`
+	Category     string `json:"Category"`
+	Subcategory  string `json:"Subcategory"`
+	Content      string `json:"Content"`
+	HasCategory  bool   `json:"HasCategory"`
+	Line         int    `json:"Line"`
+	FilePath     string `json:"FilePath"`
+	Source       string `json:"Source,omitempty"`
+	ToolName     string `json:"ToolName,omitempty"`
+	ToolCategory string `json:"ToolCategory,omitempty"`
 }

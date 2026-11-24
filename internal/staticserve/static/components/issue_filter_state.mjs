@@ -237,7 +237,11 @@ export function buildIssueFacetOptions(files, filters, hiddenCommentKeys) {
                     ? formatSeverityLabel(normalizedValue)
                     : (field === 'tool' ? getCommentToolLabel(comment) : rawValue),
                 count: 0,
+                category: field === 'tool' ? (comment.ToolCategory || comment.tool_category || comment.Category || '') : undefined,
             };
+            if (field === 'tool' && !current.category && (comment.ToolCategory || comment.tool_category || comment.Category)) {
+                current.category = comment.ToolCategory || comment.tool_category || comment.Category;
+            }
             current.count += 1;
             optionMaps[field].set(normalizedValue, current);
         });

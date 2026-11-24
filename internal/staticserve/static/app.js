@@ -100,6 +100,7 @@ function convertFilesToUIFormat(files) {
                 Line: line,
                 FilePath: filePath,
                 ToolName: comment.tool_name || comment.ToolName || comment.toolName || '',
+                ToolCategory: comment.tool_category || comment.ToolCategory || comment.toolCategory || '',
                 Source: comment.source || comment.Source || ''
             });
         });

@@ -4,6 +4,115 @@ import { getFeedbackPopup } from './FeedbackPopup.js';
 import { getSendToAgentButton } from './SendToAgentButton.js';
 import { renderIcon } from './icons.js';
 
+function renderSourceSection(html, tools, onToggleFilter) {
+    if (!tools || tools.length === 0) return null;
+
+    const aiOption = tools.find((t) => t.value === 'ai');
+    const staticTools = tools.filter((t) => t.value !== 'ai');
+
+    const groupsMap = new Map();
+    staticTools.forEach((tool) => {
+        const cat = tool.category || 'Static Tools';
+        const group = groupsMap.get(cat) || { category: cat, count: 0, tools: [] };
+        group.count += tool.count;
+        group.tools.push(tool);
+        groupsMap.set(cat, group);
+    });
+
+    const orderedCategories = [...groupsMap.values()].sort((a, b) => a.category.localeCompare(b.category));
+
+    const totalStaticCount = staticTools.reduce((acc, t) => acc + t.count, 0);
+    const isAllStaticActive = staticTools.length > 0 && staticTools.every((t) => t.active);
+    const isAnyStaticActive = staticTools.some((t) => t.active);
+
+    const toggleAllStatic = () => {
+        const targetState = !isAllStaticActive;
+        staticTools.forEach((t) => {
+            if (t.active !== targetState) {
+                onToggleFilter('tool', t.value);
+            }
+        });
+    };
+
+    const toggleCategoryGroup = (groupTools) => {
+        const allActive = groupTools.every((t) => t.active);
+        const targetState = !allActive;
+        groupTools.forEach((t) => {
+            if (t.active !== targetState) {
+                onToggleFilter('tool', t.value);
+            }
+        });
+    };
+
+    return html`
+        <div class="issue-filter-group issue-filter-tree-group">
+            <span class="issue-filter-group-label">Source</span>
+            <div class="issue-category-tree" style="width: 100%; display: grid; gap: 10px;">
+                ${aiOption && html`
+                    <div class="issue-filter-chip-row">
+                        <button
+                            class="issue-filter-chip ${aiOption.active ? 'active' : ''}"
+                            onClick=${() => onToggleFilter('tool', 'ai')}
+                            aria-pressed=${aiOption.active ? 'true' : 'false'}
+                            title="Toggle AI Review comments"
+                        >
+                            <span class="issue-filter-chip-label">AI Review</span>
+                            <span class="issue-filter-chip-count">${aiOption.count}</span>
+                        </button>
+                    </div>
+                `}
+                ${staticTools.length > 0 && html`
+                    <div class="issue-static-tools-section" style="display: grid; gap: 8px;">
+                        <div class="issue-filter-chip-row">
+                            <button
+                                class="issue-filter-chip ${isAllStaticActive ? 'active' : isAnyStaticActive ? 'partial' : ''}"
+                                onClick=${toggleAllStatic}
+                                aria-pressed=${isAllStaticActive ? 'true' : 'false'}
+                                title=${isAllStaticActive ? 'Disable all static tools' : 'Enable all static tools'}
+                            >
+                                <span class="issue-filter-chip-label">Static Tools</span>
+                                <span class="issue-filter-chip-count">${totalStaticCount}</span>
+                            </button>
+                        </div>
+                        <div class="issue-category-tree">
+                            ${orderedCategories.map((catGroup) => {
+                                const isCatAllActive = catGroup.tools.every((t) => t.active);
+                                const isCatAnyActive = catGroup.tools.some((t) => t.active);
+                                return html`
+                                    <div class="issue-category-branch">
+                                        <button
+                                            class="issue-filter-chip ${isCatAllActive ? 'active' : isCatAnyActive ? 'partial' : ''}"
+                                            onClick=${() => toggleCategoryGroup(catGroup.tools)}
+                                            aria-pressed=${isCatAllActive ? 'true' : 'false'}
+                                            title="Toggle all ${catGroup.category} tools"
+                                        >
+                                            <span class="issue-filter-chip-label">${catGroup.category}</span>
+                                            <span class="issue-filter-chip-count">${catGroup.count}</span>
+                                        </button>
+                                        <div class="issue-subcategory-tree">
+                                            ${catGroup.tools.map((tool) => html`
+                                                <button
+                                                    class="issue-filter-subchip ${tool.active ? 'active' : ''}"
+                                                    onClick=${() => onToggleFilter('tool', tool.value)}
+                                                    aria-pressed=${tool.active ? 'true' : 'false'}
+                                                    title="Toggle ${tool.label}"
+                                                >
+                                                    <span class="issue-filter-chip-label">${tool.label}</span>
+                                                    <span class="issue-filter-chip-count">${tool.count}</span>
+                                                </button>
+                                            `)}
+                                        </div>
+                                    </div>
+                                `;
+                            })}
+                        </div>
+                    </div>
+                `}
+            </div>
+        </div>
+    `;
+}
+
 function renderFacetSection(html, title, field, options, onToggleFilter) {
     if (!options || options.length === 0) {
         return null;
@@ -201,10 +310,10 @@ export async function createIssueFilterBar() {
                         </div>
                     </div>
                     <div class="issue-filter-groups">
-                        ${renderFacetSection(html, 'Tool', 'tool', filterOptions?.tools, onToggleFilter)}
                         ${renderFacetSection(html, 'Confidence', 'confidence', filterOptions?.confidences, onToggleFilter)}
                         ${renderFacetSection(html, 'Type', 'type', filterOptions?.types, onToggleFilter)}
                         ${renderCategoryTree(html, categoryGroups, onToggleFilter)}
+                        ${renderSourceSection(html, filterOptions?.tools, onToggleFilter)}
                     </div>
                 </div>
             </div>

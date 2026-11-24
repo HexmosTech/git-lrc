@@ -172,13 +172,16 @@ type DiffReviewHunk struct {
 }
 
 type DiffReviewComment struct {
-	Line        int    `json:"line"`
-	Content     string `json:"content"`
-	Severity    string `json:"severity"`
-	Confidence  string `json:"confidence"`
-	Type        string `json:"type"`
-	Category    string `json:"category"`
-	Subcategory string `json:"subcategory"`
+	Line         int    `json:"line"`
+	Content      string `json:"content"`
+	Severity     string `json:"severity"`
+	Confidence   string `json:"confidence"`
+	Type         string `json:"type"`
+	Category     string `json:"category"`
+	Subcategory  string `json:"subcategory"`
+	Source       string `json:"source,omitempty"`
+	ToolName     string `json:"tool_name,omitempty"`
+	ToolCategory string `json:"tool_category,omitempty"`
 }
 
 type ToolFinding struct {
