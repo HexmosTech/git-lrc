@@ -1,5 +1,9 @@
 <div align="left">
 
+<a href="https://appsumo.com/pl/16u72yWea75/" target="_blank" rel="noopener noreferrer"><img alt="LiveReview lifetime deal on AppSumo" width="100%" src="gfx/livereview-appsumo-banner-horizontal.gif" /></a>
+
+<br />
+
 | [🇩🇰 Dansk](readme/README.da.md) | [🇪🇸 Español](readme/README.es.md) | [🇮🇷 Farsi](readme/README.fa.md) | [🇫🇮 Suomi](readme/README.fi.md) | [🇯🇵 日本語](readme/README.ja.md) | [🇳🇴 Norsk](readme/README.nn.md) | [🇵🇹 Português](readme/README.pt.md) | [🇷🇺 Русский](readme/README.ru.md) | [🇦🇱 Shqip](readme/README.sq.md) | [🇨🇳 中文](readme/README.zh.md) | [🇮🇳 हिन्दी](readme/README.hi.md) | 
 
 <br />
