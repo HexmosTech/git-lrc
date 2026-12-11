@@ -6,6 +6,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Wait a week before proposing a new version, in case it is bad.
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns:
