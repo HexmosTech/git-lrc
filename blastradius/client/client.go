@@ -80,6 +80,8 @@ func (c *Client) run(ctx context.Context, tool string, args ...string) ([]byte, 
 	defer cancel()
 
 	fullArgs := append([]string{"cli", tool, "--project", c.Project}, args...)
+	// No shell is involved, and the binary path comes from the local configuration.
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	cmd := exec.CommandContext(ctx, c.binary(), fullArgs...)
 
 	var stdout, stderr bytes.Buffer
@@ -308,6 +310,8 @@ func (c *Client) ListProjects(ctx context.Context) ([]ProjectInfo, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout())
 	defer cancel()
 
+	// No shell is involved, and the binary path comes from the local configuration.
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	cmd := exec.CommandContext(ctx, c.binary(), "cli", "list_projects", "--format", "json")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -336,6 +340,8 @@ func (c *Client) IndexRepository(ctx context.Context, repoPath, mode string) (st
 	if mode != "" {
 		args = append(args, "--mode", mode)
 	}
+	// No shell is involved, and the binary path comes from the local configuration.
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	cmd := exec.CommandContext(ctx, c.binary(), args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
