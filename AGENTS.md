@@ -81,3 +81,21 @@ Scanning and releasing are separate, serialized phases, in this repo and in Live
 
 If a scanner is running, the only correct next action is to wait for its result.
 See `CLAUDE.md` ("Release sequencing is mandatory") for the concrete sequence.
+
+
+# Rule 6: Pin GitHub Actions to commit hashes
+
+In `.github/workflows/`, every `uses:` line for an external action names a full commit
+hash, with the version tag in a comment:
+
+`uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4`
+
+- When you add an action, pin it in the same way. Do not use a bare tag such as `@v4`.
+- When you change the version of an action, update the hash and the comment together, in
+  every workflow that uses it. To get the hash for a tag:
+  `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`
+- Other changes to a workflow do not need a new hash. A release of lrc does not need one.
+
+This rule covers actions only. The Claude jobs in `confidence.yml` install the newest
+`@anthropic-ai/claude-code` from npm, which is not pinned. A new Claude Code release can
+break those tests without a change in this repo.
