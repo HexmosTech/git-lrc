@@ -22,7 +22,7 @@ plugin_first_scenario() {
 
 	HOME="$TEST_HOME" PATH="$TEST_BASE_PATH" "$ENSURE_PATH" >/dev/null
 	PLUGIN_COUNT_BEFORE="$(get_plugin_count)"
-	assert_contains "plugin-first flow installs exactly one plugin" '1' "$PLUGIN_COUNT_BEFORE"
+	assert_equals "plugin-first flow installs exactly one plugin" "1" "$PLUGIN_COUNT_BEFORE"
 
 	INSTALL_LOG="$TEST_LOG_DIR/loop-plugin-first-installer.log"
 	run_installer_capture \
@@ -32,7 +32,7 @@ plugin_first_scenario() {
 	assert_exit_code "installer rerun succeeds after plugin-first bootstrap" "0" "$LAST_STATUS"
 	assert_file_contains "installer rerun detects installed plugin and skips bootstrap" "Claude plugin 'lrc' already installed; skipping bootstrap" "$INSTALL_LOG"
 	PLUGIN_COUNT_AFTER="$(get_plugin_count)"
-	assert_contains "installer rerun keeps single plugin installation" '1' "$PLUGIN_COUNT_AFTER"
+	assert_equals "installer rerun keeps single plugin installation" "1" "$PLUGIN_COUNT_AFTER"
 	assert_path_missing "plugin-first flow leaves no stale bootstrap lock" "$TEST_HOME/.claude/plugins/data/lrc/bootstrap.lock"
 
 	cleanup_installer_test_env
