@@ -28,6 +28,19 @@ assert_ok() {
 	fi
 }
 
+assert_equals() {
+	local desc="$1" want="$2" actual="$3"
+	if [[ "$want" == "$actual" ]]; then
+		green "  ✓ $desc"
+		PASS=$((PASS + 1))
+	else
+		red "  ✗ $desc"
+		red "    expected: '$want'"
+		red "    got: '$actual'"
+		FAIL=$((FAIL + 1))
+	fi
+}
+
 assert_contains() {
 	local desc="$1" needle="$2" haystack="$3"
 	if [[ "$haystack" == *"$needle"* ]]; then
@@ -204,7 +217,8 @@ import json
 import sys
 
 payload = json.load(sys.stdin)
-print(sum(1 for entry in payload if isinstance(entry, dict) and entry.get("id")), end="")
+# Count only lrc. Claude Code also lists its own built-in plugins.
+print(sum(1 for entry in payload if isinstance(entry, dict) and str(entry.get("id", "")).split("@", 1)[0] == "lrc"), end="")
 '
 }
 
