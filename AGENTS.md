@@ -95,6 +95,8 @@ hash, with the version tag in a comment:
   every workflow that uses it. To get the hash for a tag:
   `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`
 - Other changes to a workflow do not need a new hash. A release of lrc does not need one.
+- Dependabot (`.github/dependabot.yml`) opens a monthly pull request with new hashes. Review
+  and merge it. You do not need to look up those hashes by hand.
 
 This rule covers actions only. The Claude jobs in `confidence.yml` install the newest
 `@anthropic-ai/claude-code` from npm, which is not pinned. A new Claude Code release can
