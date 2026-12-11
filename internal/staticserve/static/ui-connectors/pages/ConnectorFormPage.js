@@ -277,7 +277,7 @@ export function ConnectorFormPage({
                   required
                   autoComplete="off"
                   spellcheck="false"
-                  placeholder="AKIAXXXXXXXXXXXXXXXX"
+                  placeholder="AKIA..."
                   value=${form.aws_access_key_id || ''}
                   onInput=${(event) => onFieldChange('aws_access_key_id', event.target.value)}
                 />

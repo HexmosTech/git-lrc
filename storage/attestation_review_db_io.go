@@ -120,6 +120,8 @@ func hasColumn(db *sql.DB, table, column string) (bool, error) {
 	if err := validateSQLIdentifier("column", column); err != nil {
 		return false, err
 	}
+	// table passed validateSQLIdentifier above.
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query, go.lang.security.audit.sqli.gosql-sqli.gosql-sqli
 	rows, err := db.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
 	if err != nil {
 		return false, fmt.Errorf("failed to inspect table %s: %w", table, err)

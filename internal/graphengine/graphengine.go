@@ -79,6 +79,8 @@ func Resolve() (string, error) {
 // (e.g. "0.9.0"). The binary prints a single line like
 // "codebase-memory-mcp 0.9.0".
 func InstalledVersion(binaryPath string) (string, error) {
+	// No shell is involved, and the argument is fixed.
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 	out, err := exec.Command(binaryPath, "--version").Output()
 	if err != nil {
 		return "", fmt.Errorf("failed to run %s --version: %w", binaryPath, err)

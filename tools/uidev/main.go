@@ -63,6 +63,8 @@ func main() {
 			http.Error(w, "failed to load index.html", http.StatusInternalServerError)
 			return
 		}
+		// htmlBytes is our own index.html from disk.
+		// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter
 		_, _ = w.Write(htmlBytes)
 	})
 
@@ -70,6 +72,8 @@ func main() {
 		return func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
+			// payload is a fixture file from this repository.
+			// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter
 			_, _ = w.Write(payload)
 		}
 	}
@@ -93,6 +97,8 @@ func main() {
 	// The r param just needs to be non-empty for the app shell to boot.
 	fmt.Printf("Design UI: http://%s/?r=design\n", addr)
 	fmt.Printf("Static from: %s (edit + refresh, no rebuild)\n", staticAbs)
+	// This design tool listens on 127.0.0.1 only.
+	// nosemgrep: go.lang.security.audit.net.use-tls.use-tls
 	log.Fatal(http.ListenAndServe(addr, mux))
 }
 

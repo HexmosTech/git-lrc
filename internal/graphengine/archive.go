@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -56,12 +57,28 @@ func extractFromTarGz(archivePath, member string, dst *os.File) error {
 		if hdr.Typeflag != tar.TypeReg || !isExpectedMember(hdr.Name, member) {
 			continue
 		}
-		if _, err := io.Copy(dst, tr); err != nil {
+		if err := copyLimited(dst, tr, maxBinarySize); err != nil {
 			return fmt.Errorf("failed to extract %s: %w", member, err)
 		}
 		return nil
 	}
 	return fmt.Errorf("archive does not contain expected member %q", member)
+}
+
+// maxBinarySize caps how much one archive member may expand to, so that a
+// decompression bomb cannot fill the disk. The real binary is about 330 MB.
+const maxBinarySize int64 = 1 << 30
+
+// copyLimited copies src to dst and fails if src holds more than limit bytes.
+func copyLimited(dst io.Writer, src io.Reader, limit int64) error {
+	n, err := io.CopyN(dst, src, limit+1)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	if n > limit {
+		return fmt.Errorf("file is larger than the %d byte limit", limit)
+	}
+	return nil
 }
 
 func extractFromZip(archivePath, member string, dst *os.File) error {
@@ -79,7 +96,7 @@ func extractFromZip(archivePath, member string, dst *os.File) error {
 		if err != nil {
 			return fmt.Errorf("failed to open zip member %s: %w", member, err)
 		}
-		_, err = io.Copy(dst, rc)
+		err = copyLimited(dst, rc, maxBinarySize)
 		rc.Close()
 		if err != nil {
 			return fmt.Errorf("failed to extract %s: %w", member, err)
