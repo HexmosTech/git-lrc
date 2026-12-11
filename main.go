@@ -16,7 +16,7 @@ import (
 	"github.com/urfave/cli/v2"
 )
 
-const appVersion = "v0.6.23"
+const appVersion = "v0.6.24"
 
 var (
 	version    = appVersion
