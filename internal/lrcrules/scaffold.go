@@ -25,7 +25,7 @@ shouldn't review at all.
     │   ├── security.md
     │   └── style.md         — and any other *.md files you add
     └── policy/
-        └── tools.toml       — not yet enforced
+        └── sast.toml        — repository SAST tool overrides
 
 ## rules/
 
@@ -75,9 +75,9 @@ const ignoreContent = `# .lrc/ignore — gitignore-style patterns
 # Files matching a pattern here are excluded from AI review.
 `
 
-const policyToolsTomlContent = `# .lrc/policy/tools.toml — Repository Tool Configuration
-# Configure static-analysis security & quality tools for this repository.
-# Tools configured here will run during code reviews even if disabled in Organization settings.
+const policySastTomlContent = `# .lrc/policy/sast.toml — Repository SAST Tool Configuration
+# Configure Static Application Security Testing (SAST) tools for this repository.
+# Tools configured here override organization defaults during code reviews.
 
 [gitleaks]
 enabled = true
@@ -109,7 +109,7 @@ func scaffoldFiles() []scaffoldFile {
 		{"rules/design.md", ""},
 		{"rules/security.md", ""},
 		{"rules/style.md", ""},
-		{"policy/tools.toml", policyToolsTomlContent},
+		{"policy/sast.toml", policySastTomlContent},
 	}
 }
 

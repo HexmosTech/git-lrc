@@ -80,7 +80,7 @@ func CollectZipExtrasWithModTimes(repoRoot string) (map[string][]byte, map[strin
 		}
 		slashRel := filepath.ToSlash(relPath)
 		extras[slashRel] = content
-		if slashRel == ".lrc/policy/tools.toml" || slashRel == ".lrc/tools.toml" {
+		if slashRel == ".lrc/policy/sast.toml" {
 			var fallback time.Time
 			if infoErr == nil {
 				fallback = info.ModTime().UTC()

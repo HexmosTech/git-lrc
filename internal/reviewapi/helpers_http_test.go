@@ -46,8 +46,8 @@ func TestCreateZipArchiveWithExtrasAndModTimes_PreservesModified(t *testing.T) {
 
 	zipBytes, err := CreateZipArchiveWithExtrasAndModTimes(
 		[]byte("diff --git a/a b/a\n"),
-		map[string][]byte{".lrc/policy/tools.toml": []byte("[ruff]\nenabled = true\n")},
-		map[string]time.Time{".lrc/policy/tools.toml": wantTime},
+		map[string][]byte{".lrc/policy/sast.toml": []byte("[ruff]\nenabled = true\n")},
+		map[string]time.Time{".lrc/policy/sast.toml": wantTime},
 	)
 	if err != nil {
 		t.Fatalf("CreateZipArchiveWithExtrasAndModTimes failed: %v", err)
@@ -60,7 +60,7 @@ func TestCreateZipArchiveWithExtrasAndModTimes_PreservesModified(t *testing.T) {
 
 	var found bool
 	for _, f := range zr.File {
-		if f.Name == ".lrc/policy/tools.toml" {
+		if f.Name == ".lrc/policy/sast.toml" {
 			found = true
 			if !f.Modified.UTC().Equal(wantTime) {
 				t.Fatalf("zip entry Modified = %s, want %s", f.Modified.UTC(), wantTime)
@@ -68,6 +68,6 @@ func TestCreateZipArchiveWithExtrasAndModTimes_PreservesModified(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatal("missing .lrc/policy/tools.toml in zip")
+		t.Fatal("missing .lrc/policy/sast.toml in zip")
 	}
 }

@@ -3999,6 +3999,13 @@ body {
   right: 12px;
   top: 12px;
   align-items: center;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+
+.comment-container:hover .comment-actions,
+.comment-container:focus-within .comment-actions {
+  opacity: 1;
 }
 
 .comment-action-icon-btn {
@@ -4180,6 +4187,84 @@ body {
   border: none;
   border-top: 1px solid rgba(110, 118, 129, 0.12);
   padding: 14px 2px 0;
+}
+
+.comment-body-primary {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.7;
+  border-top: none;
+  padding: 0 112px 0 0;
+}
+
+.comment-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(110, 118, 129, 0.16);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.comment-severity-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.comment-severity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.comment-severity-indicator.severity-critical {
+  color: #fca5a5;
+}
+
+.comment-severity-indicator.severity-critical .comment-severity-dot {
+  background: #f87171;
+}
+
+.comment-severity-indicator.severity-warning {
+  color: #fcd34d;
+}
+
+.comment-severity-indicator.severity-warning .comment-severity-dot {
+  background: #fbbf24;
+}
+
+.comment-severity-indicator.severity-info {
+  color: #fef08a;
+}
+
+.comment-severity-indicator.severity-info .comment-severity-dot {
+  background: #facc15;
+}
+
+.comment-footer-meta .comment-location {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.comment-footer-meta .comment-meta-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-dim);
+}
+
+.comment-footer-meta .comment-meta-value {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 /* Footer */
@@ -5360,11 +5445,13 @@ body {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
-.issue-filter-bar:hover,
+.issue-filter-bar.hover-open,
 .issue-filter-bar:focus-within,
 .issue-filter-bar.expanded {
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
   outline: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .issue-filter-main-row {
@@ -5553,35 +5640,143 @@ body {
 }
 
 .issue-filter-details {
-  max-height: 0;
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
-  transform: translateY(-6px);
-  scrollbar-gutter: stable;
   transition:
-    max-height 0.18s ease,
-    opacity 0.18s ease,
-    transform 0.18s ease,
-    padding-top 0.18s ease;
-  transition-delay: 0.5s;
+    grid-template-rows 0.18s ease,
+    opacity 0.18s ease;
   padding-top: 0;
 }
 
-.issue-filter-bar:hover .issue-filter-details,
-.issue-filter-bar:focus-within .issue-filter-details,
-.issue-filter-bar.expanded .issue-filter-details {
-  max-height: min(720px, calc(100vh - 170px));
+.issue-filter-bar.hover-open .issue-filter-details,
+.issue-filter-bar.expanded .issue-filter-details,
+.issue-filter-details.open {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 100%;
+  z-index: 120;
+  grid-template-rows: 1fr;
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
-  padding-top: 6px;
-  padding-right: 6px;
+  padding: 6px 12px 10px;
+  background: linear-gradient(180deg, rgba(35, 38, 44, 0.99), rgba(29, 32, 37, 0.99));
+  border: 1px solid rgba(110, 118, 129, 0.22);
+  border-top: none;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+}
+
+.issue-filter-details-inner {
+  min-height: 0;
+  max-height: calc(80vh - 5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.4) rgba(255, 255, 255, 0.04);
-  transition-delay: 0.3s;
+}
+
+.issue-source-tree,
+.issue-static-tools-section {
+  display: grid;
+  gap: 10px;
+}
+
+.issue-balanced-columns {
+  display: grid;
+  align-items: start;
+  gap: 10px 24px;
+}
+
+.issue-column-stack {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.issue-sast-indent {
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(110, 118, 129, 0.26);
+}
+
+.issue-source-root-chip {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.issue-filter-chip.partial {
+  border-color: rgba(148, 163, 184, 0.42);
+  background: rgba(69, 78, 89, 0.42);
+  color: var(--text-secondary);
+}
+
+.issue-filter-details-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.issue-filter-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(110, 118, 129, 0.3);
+  background: rgba(56, 62, 70, 0.8);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.issue-filter-collapse-btn:hover {
+  background: rgba(72, 78, 86, 0.95);
+  color: var(--text-primary);
+}
+
+.issue-filter-more-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 28px 20px 10px 16px;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+  background: linear-gradient(to top, rgba(20, 24, 30, 0.95), rgba(20, 24, 30, 0.72), transparent);
+  pointer-events: none;
+}
+
+.issue-filter-more-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 139, 253, 0.45);
+  background: rgba(20, 24, 30, 0.96);
+  color: #9ecbff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.issue-filter-more-btn:hover {
+  border-color: rgba(56, 139, 253, 0.75);
+  color: #ffffff;
 }
 
 .issue-filter-details-header {
@@ -5817,6 +6012,11 @@ body {
     position: static;
     margin-bottom: 12px;
     flex-wrap: wrap;
+    opacity: 1;
+  }
+
+  .comment-body-primary {
+    padding-right: 0;
   }
 
   .comment-header {

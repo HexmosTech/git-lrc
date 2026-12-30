@@ -15,7 +15,7 @@ shouldn't review at all.
     │   ├── security.md
     │   └── style.md         — and any other *.md files you add
     └── policy/
-        └── tools.toml       — not yet enforced
+        └── sast.toml        — repository SAST tool overrides
 
 ## rules/
 

@@ -183,19 +183,15 @@ func CheckIgnoreSyntax(lrcDir string) []Issue {
 	return issues
 }
 
-// CheckToolsSyntax checks .lrc/policy/tools.toml or .lrc/tools.toml for TOML syntax errors.
+// CheckToolsSyntax checks .lrc/policy/sast.toml for TOML syntax errors.
 func CheckToolsSyntax(lrcDir string) []Issue {
-	toolsPath := filepath.Join(lrcDir, "policy", "tools.toml")
+	toolsPath := filepath.Join(lrcDir, "policy", "sast.toml")
 	data, err := storage.ReadFile(toolsPath)
-	if err != nil && errors.Is(err, fs.ErrNotExist) {
-		toolsPath = filepath.Join(lrcDir, "tools.toml")
-		data, err = storage.ReadFile(toolsPath)
-	}
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}
-		return []Issue{{Level: "error", Path: "policy/tools.toml", Message: fmt.Sprintf("failed to read file: %v", err)}}
+		return []Issue{{Level: "error", Path: "policy/sast.toml", Message: fmt.Sprintf("failed to read file: %v", err)}}
 	}
 
 	if len(strings.TrimSpace(string(data))) == 0 {
@@ -233,7 +229,7 @@ func ExtractToolsConfig(data []byte) ([]string, []byte, error) {
 		}
 	}
 
-	// If no top-level "tools" key, check if top-level tables represent tools (e.g. in policy/tools.toml)
+	// If no top-level "tools" key, check if top-level tables represent tools (e.g. in policy/sast.toml)
 	if toolsMap == nil {
 		candidateTools := make(map[string]interface{})
 		for k, v := range raw {

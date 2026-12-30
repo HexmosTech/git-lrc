@@ -196,7 +196,7 @@ func TestInitCreatesScaffold(t *testing.T) {
 		".lrc/rules/design.md",
 		".lrc/rules/security.md",
 		".lrc/rules/style.md",
-		".lrc/policy/tools.toml",
+		".lrc/policy/sast.toml",
 	}
 	if len(created) != len(wantFiles) {
 		t.Fatalf("created = %v, want %v", created, wantFiles)
@@ -257,7 +257,7 @@ func TestCollectZipExtras(t *testing.T) {
 		".lrc/rules/design.md",
 		".lrc/rules/security.md",
 		".lrc/rules/style.md",
-		".lrc/policy/tools.toml",
+		".lrc/policy/sast.toml",
 	}
 	if len(extras) != len(wantKeys) {
 		t.Fatalf("extras = %v, want keys %v", extras, wantKeys)
@@ -443,7 +443,7 @@ func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
 	runGitForTest(t, dir, nil, "config", "user.email", "test@example.com")
 	runGitForTest(t, dir, nil, "config", "user.name", "Test User")
 
-	policyRel := filepath.Join(".lrc", "policy", "tools.toml")
+	policyRel := filepath.Join(".lrc", "policy", "sast.toml")
 	policyPath := filepath.Join(dir, policyRel)
 	writeFile(t, policyPath, "[ruff]\nenabled = true\n")
 	commit1Date := "2026-10-15T12:34:56Z"
@@ -451,9 +451,9 @@ func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
 	runGitForTest(t, dir, []string{
 		"GIT_AUTHOR_DATE=" + commit1Date,
 		"GIT_COMMITTER_DATE=" + commit1Date,
-	}, "commit", "--no-verify", "-m", "add tools policy")
+	}, "commit", "--no-verify", "-m", "add sast policy")
 
-	// A later commit to another file must NOT change tools.toml's commit timestamp.
+	// A later commit to another file must NOT change sast.toml's commit timestamp.
 	writeFile(t, filepath.Join(dir, "main.py"), "print('hi')\n")
 	commit2Date := "2026-11-20T08:00:00Z"
 	runGitForTest(t, dir, nil, "add", "main.py")
@@ -473,12 +473,12 @@ func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
 		t.Fatalf("CollectZipExtrasWithModTimes failed: %v (warnings=%v)", err, warnings)
 	}
 	wantCommit1, _ := time.Parse(time.RFC3339, commit1Date)
-	got, ok := modTimes[".lrc/policy/tools.toml"]
+	got, ok := modTimes[".lrc/policy/sast.toml"]
 	if !ok {
-		t.Fatalf("missing .lrc/policy/tools.toml in modTimes: %+v", modTimes)
+		t.Fatalf("missing .lrc/policy/sast.toml in modTimes: %+v", modTimes)
 	}
 	if !got.UTC().Equal(wantCommit1) {
-		t.Fatalf("committed tools.toml modTime = %s, want %s", got.UTC(), wantCommit1)
+		t.Fatalf("committed sast.toml modTime = %s, want %s", got.UTC(), wantCommit1)
 	}
 
 	// Local uncommitted modification should pick up working-tree mtime.
@@ -491,8 +491,21 @@ func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CollectZipExtrasWithModTimes (dirty) failed: %v (warnings=%v)", err, warnings)
 	}
-	gotDirty := dirtyModTimes[".lrc/policy/tools.toml"]
+	gotDirty := dirtyModTimes[".lrc/policy/sast.toml"]
 	if !gotDirty.UTC().Equal(dirtyTime) {
-		t.Fatalf("dirty tools.toml modTime = %s, want %s", gotDirty.UTC(), dirtyTime)
+		t.Fatalf("dirty sast.toml modTime = %s, want %s", gotDirty.UTC(), dirtyTime)
+	}
+}
+
+func TestCheckToolsSyntax_OnlySastToml(t *testing.T) {
+	dir := t.TempDir()
+	sastPath := filepath.Join(dir, ".lrc", "policy", "sast.toml")
+	writeFile(t, sastPath, "[ruff]\nenabled = true\n")
+	if issues := CheckToolsSyntax(filepath.Join(dir, ".lrc")); len(issues) != 0 {
+		t.Fatalf("expected valid sast.toml, got issues: %+v", issues)
+	}
+	writeFile(t, sastPath, "[broken\n")
+	if issues := CheckToolsSyntax(filepath.Join(dir, ".lrc")); len(issues) == 0 {
+		t.Fatal("expected syntax issue for invalid sast.toml")
 	}
 }

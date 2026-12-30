@@ -14,6 +14,7 @@ import {
     normalizeCommentShape,
     normalizeFacetValue,
     normalizeIssueFilters,
+    setToolsFilterValue,
     sortValues,
     toggleIssueFilterValue,
 } from './issue_filter_model.mjs';
@@ -73,6 +74,7 @@ export {
     DEFAULT_SEVERITIES,
     hasActiveIssueFilters,
     normalizeIssueFilters,
+    setToolsFilterValue,
     toggleIssueFilterValue,
 };
 

@@ -192,6 +192,23 @@ export function toggleIssueFilterValue(filters, field, rawValue, options = {}) {
     return next;
 }
 
+export function setToolsFilterValue(filters, toolValues, active) {
+    const next = cloneIssueFilters(filters);
+    const values = Array.isArray(toolValues) ? toolValues : [];
+    values.forEach((rawValue) => {
+        const value = normalizeFacetValue(rawValue);
+        if (!value) {
+            return;
+        }
+        if (active) {
+            next.disabled.tools.delete(value);
+        } else {
+            next.disabled.tools.add(value);
+        }
+    });
+    return next;
+}
+
 export function buildCommentVisibilityKey(filePath, comment) {
     const path = filePath || comment?.FilePath || comment?.file_path || comment?.filePath || '';
     const shape = normalizeCommentShape(comment);

@@ -16,6 +16,7 @@ import {
     matchesIssueFilters,
     normalizeIssueFilters,
     resetIssueFilters,
+    setToolsFilterValue,
     toggleIssueFilterValue,
 } from './issue_filter_state.mjs';
 
@@ -456,4 +457,13 @@ test('toggleIssueFilterValue filters comments by tool', () => {
     filters = toggleIssueFilterValue(filters, 'tool', 'gitleaks');
     assert.equal(matchesIssueFilters(aiComment, filters), true);
     assert.equal(matchesIssueFilters(toolComment, filters), true);
+});
+
+test('setToolsFilterValue batch disables and re-enables multiple tools cleanly', () => {
+    let filters = createDefaultIssueFilters();
+    filters = setToolsFilterValue(filters, ['gitleaks', 'trufflehog'], false);
+    assert.deepEqual([...filters.disabled.tools].sort(), ['gitleaks', 'trufflehog']);
+
+    filters = setToolsFilterValue(filters, ['gitleaks'], true);
+    assert.deepEqual([...filters.disabled.tools], ['trufflehog']);
 });
