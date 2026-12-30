@@ -25,7 +25,7 @@ shouldn't review at all.
     │   ├── security.md
     │   └── style.md         — and any other *.md files you add
     └── policy/
-        └── tools.toml       — not yet enforced
+        └── sast.toml        — repository SAST tool overrides
 
 ## rules/
 
@@ -75,6 +75,26 @@ const ignoreContent = `# .lrc/ignore — gitignore-style patterns
 # Files matching a pattern here are excluded from AI review.
 `
 
+const policySastTomlContent = `# .lrc/policy/sast.toml — Repository SAST Tool Configuration
+# Configure Static Application Security Testing (SAST) tools for this repository.
+# Tools configured here override organization defaults during code reviews.
+
+[gitleaks]
+enabled = true
+category = "secret-scanning"
+include = ["*"]
+# exclude = ["tests/fixtures/**", "*.md"]
+
+# [ruff]
+# enabled = true
+# category = "python-sast"
+# include = ["**/*.py"]
+
+# [bandit]
+# enabled = true
+# category = "python-sast"
+`
+
 // scaffoldFile describes one file Init may create.
 type scaffoldFile struct {
 	relPath string // relative to .lrc/
@@ -89,7 +109,7 @@ func scaffoldFiles() []scaffoldFile {
 		{"rules/design.md", ""},
 		{"rules/security.md", ""},
 		{"rules/style.md", ""},
-		{"policy/tools.toml", ""},
+		{"policy/sast.toml", policySastTomlContent},
 	}
 }
 

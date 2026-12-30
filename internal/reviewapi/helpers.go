@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -103,6 +104,12 @@ func CreateZipArchive(diffContent []byte) ([]byte, error) {
 // keyed by repo-relative path such as ".lrc/rules/security.md"). extras
 // may be nil.
 func CreateZipArchiveWithExtras(diffContent []byte, extras map[string][]byte) ([]byte, error) {
+	return CreateZipArchiveWithExtrasAndModTimes(diffContent, extras, nil)
+}
+
+// CreateZipArchiveWithExtrasAndModTimes builds the diff-review zip containing
+// "diff.txt" plus extras, preserving explicit modification timestamps when set.
+func CreateZipArchiveWithExtrasAndModTimes(diffContent []byte, extras map[string][]byte, extraModTimes map[string]time.Time) ([]byte, error) {
 	buf := new(bytes.Buffer)
 	zipWriter := zip.NewWriter(buf)
 
@@ -123,7 +130,16 @@ func CreateZipArchiveWithExtras(diffContent []byte, extras map[string][]byte) ([
 	sort.Strings(names)
 
 	for _, name := range names {
-		extraWriter, err := zipWriter.Create(name)
+		var extraWriter io.Writer
+		if mt, ok := extraModTimes[name]; ok && !mt.IsZero() {
+			extraWriter, err = zipWriter.CreateHeader(&zip.FileHeader{
+				Name:     name,
+				Method:   zip.Deflate,
+				Modified: mt.UTC(),
+			})
+		} else {
+			extraWriter, err = zipWriter.Create(name)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("failed to create zip entry %q: %w", name, err)
 		}

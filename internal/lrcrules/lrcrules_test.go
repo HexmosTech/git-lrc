@@ -2,9 +2,11 @@ package lrcrules
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -194,7 +196,7 @@ func TestInitCreatesScaffold(t *testing.T) {
 		".lrc/rules/design.md",
 		".lrc/rules/security.md",
 		".lrc/rules/style.md",
-		".lrc/policy/tools.toml",
+		".lrc/policy/sast.toml",
 	}
 	if len(created) != len(wantFiles) {
 		t.Fatalf("created = %v, want %v", created, wantFiles)
@@ -255,7 +257,7 @@ func TestCollectZipExtras(t *testing.T) {
 		".lrc/rules/design.md",
 		".lrc/rules/security.md",
 		".lrc/rules/style.md",
-		".lrc/policy/tools.toml",
+		".lrc/policy/sast.toml",
 	}
 	if len(extras) != len(wantKeys) {
 		t.Fatalf("extras = %v, want keys %v", extras, wantKeys)
@@ -314,5 +316,196 @@ func TestCollectZipExtrasUnreadableFile(t *testing.T) {
 	}
 	if _, ok := extras[".lrc/rules/design.md"]; !ok {
 		t.Fatalf("expected readable files to still be collected, got %v", extras)
+	}
+}
+func TestExtractToolsConfig(t *testing.T) {
+	// 1. Table format with secrets (both top-level and nested)
+	tomlData := []byte(`
+api_key = "secret_key_123"
+api_url = "https://example.com"
+jwt = "secret_jwt"
+
+[tools]
+top_level_secret = "secret_in_tools_table"
+
+[tools.ruff]
+enabled = true
+include = ["**/*.py"]
+api_key = "nested_ruff_secret"
+private_key = "nested_ruff_privkey"
+aws_key_id = "test_aws_key_id"
+oauth_client_id = "test_oauth_client_id"
+
+[tools.gitleaks]
+enabled = true
+auth_token = "nested_gitleaks_token"
+
+[tools.bandit]
+enabled = false
+`)
+
+	summaries, sanitized, err := ExtractToolsConfig(tomlData)
+	if err != nil {
+		t.Fatalf("ExtractToolsConfig failed: %v", err)
+	}
+
+	wantSummaries := []string{"bandit (disabled)", "gitleaks (enabled)", "ruff (enabled)"}
+	if len(summaries) != len(wantSummaries) {
+		t.Fatalf("summaries = %v, want %v", summaries, wantSummaries)
+	}
+	for i, s := range wantSummaries {
+		if summaries[i] != s {
+			t.Errorf("summaries[%d] = %q, want %q", i, summaries[i], s)
+		}
+	}
+
+	// Verify secrets are NOT in sanitized output at any level
+	sanitizedStr := string(sanitized)
+	leakedKeywords := []string{
+		"secret_key_123", "secret_jwt", "secret_in_tools_table",
+		"nested_ruff_secret", "nested_ruff_privkey", "nested_gitleaks_token",
+		"test_aws_key_id", "test_oauth_client_id",
+	}
+	for _, kw := range leakedKeywords {
+		if strings.Contains(sanitizedStr, kw) {
+			t.Fatalf("sanitized tools TOML leaked secret %q:\n%s", kw, sanitizedStr)
+		}
+	}
+	if !strings.Contains(sanitizedStr, "ruff") || !strings.Contains(sanitizedStr, "gitleaks") {
+		t.Fatalf("sanitized tools TOML missing tools:\n%s", sanitizedStr)
+	}
+
+	// 1b. Policy format without [tools] wrapper, but with nested secrets and arrays
+	policyData := []byte(`
+api_key = "root_api_key"
+
+[ruff]
+enabled = true
+api_key = "nested_ruff_api_key"
+custom_tokens = [
+  { token = "nested_array_token", role = "scanner" }
+]
+
+[shellcheck]
+enabled = true
+`)
+	policySummaries, policySanitized, err := ExtractToolsConfig(policyData)
+	if err != nil {
+		t.Fatalf("ExtractToolsConfig on policyData failed: %v", err)
+	}
+	if len(policySummaries) != 2 || policySummaries[0] != "ruff (enabled)" || policySummaries[1] != "shellcheck (enabled)" {
+		t.Fatalf("policySummaries = %v, want [ruff (enabled), shellcheck (enabled)]", policySummaries)
+	}
+	policySanitizedStr := string(policySanitized)
+	if strings.Contains(policySanitizedStr, "root_api_key") ||
+		strings.Contains(policySanitizedStr, "nested_ruff_api_key") ||
+		strings.Contains(policySanitizedStr, "nested_array_token") {
+		t.Fatalf("sanitized policy TOML leaked nested secrets:\n%s", policySanitizedStr)
+	}
+
+	// 2. Boolean mapping format
+	boolData := []byte(`
+[tools]
+gitleaks = true
+ruff = false
+`)
+	boolSummaries, _, err := ExtractToolsConfig(boolData)
+	if err != nil {
+		t.Fatalf("ExtractToolsConfig failed: %v", err)
+	}
+	if len(boolSummaries) != 2 || boolSummaries[0] != "gitleaks (enabled)" || boolSummaries[1] != "ruff (disabled)" {
+		t.Fatalf("boolSummaries = %v, want [gitleaks (enabled), ruff (disabled)]", boolSummaries)
+	}
+
+	// 3. No tools section
+	emptyData := []byte(`api_key = "test"`)
+	noSummaries, noBytes, err := ExtractToolsConfig(emptyData)
+	if err != nil || noSummaries != nil || noBytes != nil {
+		t.Fatalf("expected nil for no tools, got %v, %v, %v", noSummaries, noBytes, err)
+	}
+}
+
+func runGitForTest(t *testing.T, dir string, extraEnv []string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	if len(extraEnv) > 0 {
+		cmd.Env = append(os.Environ(), extraEnv...)
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v failed: %v\n%s", args, err, out)
+	}
+}
+
+func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
+	dir := t.TempDir()
+	runGitForTest(t, dir, nil, "init")
+	runGitForTest(t, dir, nil, "config", "core.hooksPath", filepath.Join(dir, ".git", "hooks"))
+	runGitForTest(t, dir, nil, "config", "user.email", "test@example.com")
+	runGitForTest(t, dir, nil, "config", "user.name", "Test User")
+
+	policyRel := filepath.Join(".lrc", "policy", "sast.toml")
+	policyPath := filepath.Join(dir, policyRel)
+	writeFile(t, policyPath, "[ruff]\nenabled = true\n")
+	commit1Date := "2026-10-15T12:34:56Z"
+	runGitForTest(t, dir, nil, "add", policyRel)
+	runGitForTest(t, dir, []string{
+		"GIT_AUTHOR_DATE=" + commit1Date,
+		"GIT_COMMITTER_DATE=" + commit1Date,
+	}, "commit", "--no-verify", "-m", "add sast policy")
+
+	// A later commit to another file must NOT change sast.toml's commit timestamp.
+	writeFile(t, filepath.Join(dir, "main.py"), "print('hi')\n")
+	commit2Date := "2026-11-20T08:00:00Z"
+	runGitForTest(t, dir, nil, "add", "main.py")
+	runGitForTest(t, dir, []string{
+		"GIT_AUTHOR_DATE=" + commit2Date,
+		"GIT_COMMITTER_DATE=" + commit2Date,
+	}, "commit", "--no-verify", "-m", "unrelated code edit")
+
+	// Set disk mtime to something else to prove clean files use git commit date.
+	staleDisk := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := os.Chtimes(policyPath, staleDisk, staleDisk); err != nil {
+		t.Fatalf("Chtimes failed: %v", err)
+	}
+
+	_, modTimes, warnings, err := CollectZipExtrasWithModTimes(dir)
+	if err != nil {
+		t.Fatalf("CollectZipExtrasWithModTimes failed: %v (warnings=%v)", err, warnings)
+	}
+	wantCommit1, _ := time.Parse(time.RFC3339, commit1Date)
+	got, ok := modTimes[".lrc/policy/sast.toml"]
+	if !ok {
+		t.Fatalf("missing .lrc/policy/sast.toml in modTimes: %+v", modTimes)
+	}
+	if !got.UTC().Equal(wantCommit1) {
+		t.Fatalf("committed sast.toml modTime = %s, want %s", got.UTC(), wantCommit1)
+	}
+
+	// Local uncommitted modification should pick up working-tree mtime.
+	writeFile(t, policyPath, "[ruff]\nenabled = false\n")
+	dirtyTime := time.Date(2026, 11, 29, 10, 20, 30, 0, time.UTC)
+	if err := os.Chtimes(policyPath, dirtyTime, dirtyTime); err != nil {
+		t.Fatalf("Chtimes failed: %v", err)
+	}
+	_, dirtyModTimes, warnings, err := CollectZipExtrasWithModTimes(dir)
+	if err != nil {
+		t.Fatalf("CollectZipExtrasWithModTimes (dirty) failed: %v (warnings=%v)", err, warnings)
+	}
+	gotDirty := dirtyModTimes[".lrc/policy/sast.toml"]
+	if !gotDirty.UTC().Equal(dirtyTime) {
+		t.Fatalf("dirty sast.toml modTime = %s, want %s", gotDirty.UTC(), dirtyTime)
+	}
+}
+
+func TestCheckToolsSyntax_OnlySastToml(t *testing.T) {
+	dir := t.TempDir()
+	sastPath := filepath.Join(dir, ".lrc", "policy", "sast.toml")
+	writeFile(t, sastPath, "[ruff]\nenabled = true\n")
+	if issues := CheckToolsSyntax(filepath.Join(dir, ".lrc")); len(issues) != 0 {
+		t.Fatalf("expected valid sast.toml, got issues: %+v", issues)
+	}
+	writeFile(t, sastPath, "[broken\n")
+	if issues := CheckToolsSyntax(filepath.Join(dir, ".lrc")); len(issues) == 0 {
+		t.Fatal("expected syntax issue for invalid sast.toml")
 	}
 }

@@ -1,6 +1,8 @@
 package reviewapi
 
 import (
+	"archive/zip"
+	"bytes"
 	"net/http"
 	"net/url"
 	"testing"
@@ -36,5 +38,36 @@ func TestNewReviewHTTPClient_AllowsSameHostRedirect(t *testing.T) {
 	err := client.CheckRedirect(req, via)
 	if err != nil {
 		t.Fatalf("expected nil for same host redirect, got %v", err)
+	}
+}
+
+func TestCreateZipArchiveWithExtrasAndModTimes_PreservesModified(t *testing.T) {
+	wantTime := time.Date(2026, 10, 15, 12, 34, 56, 0, time.UTC)
+
+	zipBytes, err := CreateZipArchiveWithExtrasAndModTimes(
+		[]byte("diff --git a/a b/a\n"),
+		map[string][]byte{".lrc/policy/sast.toml": []byte("[ruff]\nenabled = true\n")},
+		map[string]time.Time{".lrc/policy/sast.toml": wantTime},
+	)
+	if err != nil {
+		t.Fatalf("CreateZipArchiveWithExtrasAndModTimes failed: %v", err)
+	}
+
+	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	if err != nil {
+		t.Fatalf("zip.NewReader failed: %v", err)
+	}
+
+	var found bool
+	for _, f := range zr.File {
+		if f.Name == ".lrc/policy/sast.toml" {
+			found = true
+			if !f.Modified.UTC().Equal(wantTime) {
+				t.Fatalf("zip entry Modified = %s, want %s", f.Modified.UTC(), wantTime)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("missing .lrc/policy/sast.toml in zip")
 	}
 }

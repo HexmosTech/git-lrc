@@ -2,7 +2,8 @@
 // Fetches data from /api/review and updates reactively
 
 import { waitForPreact, filePathToId, transformEvent, getBadgeClass, formatIssueForCopy, getCommentVisibilityKey } from './components/utils.js';
-import { buildIssueCategoryGroups, buildIssueFacetOptions, buildIssueFilterUniverse, countFileVisibleIssues, countIssuesByFilters, createDefaultIssueFilters, DEFAULT_SEVERITIES, getCommentFilterValue, getIssueFilterSummary, matchesIssueFilters, resetIssueFilters, toggleIssueFilterValue } from './components/issue_filter_state.mjs';
+import { buildIssueCategoryGroups, buildIssueFacetOptions, buildIssueFilterUniverse, countFileVisibleIssues, countIssuesByFilters, createDefaultIssueFilters, DEFAULT_SEVERITIES, getCommentFilterValue, getIssueFilterSummary, matchesIssueFilters, resetIssueFilters, setToolsFilterValue, toggleIssueFilterValue } from './components/issue_filter_state.mjs';
+import { buildFilterTreeFromUIFiles, buildSearchWithIssueFilters, resolveIssueFiltersFromSearch } from './components/filter_tree.mjs';
 import { appendStreamedCommentsToFiles, buildEventsURL, extractExternalCommentsFromEvents, extractNewEvents, inferReviewStatusFromEvents } from './components/review_stream_state.mjs';
 import { attachBlastData, buildBlastLookup, flattenFilesByRisk, hasBlastRadiusData, sortFilesByBlastRadius, SORT_MODE_DIFF, SORT_MODE_RISK_FILE, SORT_MODE_RISK_FLAT } from './components/blast_radius_sort_state.mjs';
 import { getHeader } from './components/Header.js';
@@ -98,7 +99,10 @@ function convertFilesToUIFormat(files) {
                 Content: comment.content || comment.Content || '',
                 HasCategory: !!(comment.category || comment.Category),
                 Line: line,
-                FilePath: filePath
+                FilePath: filePath,
+                ToolName: comment.tool_name || comment.ToolName || comment.toolName || '',
+                ToolCategory: comment.tool_category || comment.ToolCategory || comment.toolCategory || '',
+                Source: comment.source || comment.Source || ''
             });
         });
 
@@ -323,6 +327,7 @@ async function initApp() {
         const eventsInFlightRef = useRef(false);
         const reviewStartMsRef = useRef(domReadyStartMs || getPerformanceNow());
         const reviewCompletedMsRef = useRef(null);
+        const hasHydratedFiltersRef = useRef(false);
         // Mirrors the `allComments` list built later in this render so
         // navigateToComment (defined further up, before that list exists)
         // can read the current comment set without a temporal-dead-zone
@@ -1128,6 +1133,39 @@ async function initApp() {
             `;
         }
         
+        const filterTree = useMemo(() => buildFilterTreeFromUIFiles(files), [files]);
+
+        useEffect(() => {
+            if (hasHydratedFiltersRef.current || filterTree.length === 0) return;
+            hasHydratedFiltersRef.current = true;
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('hide') || params.has('f')) {
+                setIssueFilters(resolveIssueFiltersFromSearch(window.location.search, filterTree));
+            }
+        }, [filterTree]);
+
+        useEffect(() => {
+            const onPopState = () => {
+                if (filterTree.length === 0) return;
+                setIssueFilters(resolveIssueFiltersFromSearch(window.location.search, filterTree));
+            };
+            window.addEventListener('popstate', onPopState);
+            return () => window.removeEventListener('popstate', onPopState);
+        }, [filterTree]);
+
+        const syncIssueFiltersToUrl = useCallback((nextFilters, push = false) => {
+            if (filterTree.length === 0) return;
+            const nextSearch = buildSearchWithIssueFilters(window.location.search, filterTree, nextFilters);
+            const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash || ''}`;
+            const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash || ''}`;
+            if (nextUrl === currentUrl) return;
+            if (push) {
+                window.history.pushState(window.history.state, '', nextUrl);
+            } else {
+                window.history.replaceState(window.history.state, '', nextUrl);
+            }
+        }, [filterTree]);
+
         const filterCounts = countIssuesByFilters(files, issueFilters, hiddenCommentKeys);
         const filterOptions = buildIssueFacetOptions(files, issueFilters, hiddenCommentKeys);
         const categoryGroups = buildIssueCategoryGroups(files, issueFilters, hiddenCommentKeys);
@@ -1139,14 +1177,28 @@ async function initApp() {
             const matchingGroup = field === 'category'
                 ? allCategoryGroups.find((group) => group.value === String(value || '').trim().toLowerCase())
                 : null;
-            setIssueFilters((prev) => toggleIssueFilterValue(prev, field, value, {
-                childValues: matchingGroup?.subcategories?.map((subcategory) => subcategory.value) || [],
-            }));
-        }, [allCategoryGroups]);
+            setIssueFilters((prev) => {
+                const next = toggleIssueFilterValue(prev, field, value, {
+                    childValues: matchingGroup?.subcategories?.map((subcategory) => subcategory.value) || [],
+                });
+                syncIssueFiltersToUrl(next, false);
+                return next;
+            });
+        }, [allCategoryGroups, syncIssueFiltersToUrl]);
+
+        const handleToggleTools = useCallback((toolValues, active) => {
+            setIssueFilters((prev) => {
+                const next = setToolsFilterValue(prev, toolValues, active);
+                syncIssueFiltersToUrl(next, false);
+                return next;
+            });
+        }, [syncIssueFiltersToUrl]);
 
         const handleResetIssueFilters = useCallback(() => {
-            setIssueFilters(resetIssueFilters());
-        }, []);
+            const next = resetIssueFilters();
+            setIssueFilters(next);
+            syncIssueFiltersToUrl(next, true);
+        }, [syncIssueFiltersToUrl]);
         
         // Copy all visible issues to clipboard
         const handleCopyVisibleIssues = useCallback(async () => {
@@ -1349,6 +1401,7 @@ async function initApp() {
                             filterCounts=${filterCounts}
                             filterSummary=${filterSummary}
                             onToggleFilter=${toggleIssueFilter}
+                            onToggleTools=${handleToggleTools}
                             onResetFilters=${handleResetIssueFilters}
                             onCopyVisibleIssues=${handleCopyVisibleIssues}
                             hiddenCommentKeys=${hiddenCommentKeys}

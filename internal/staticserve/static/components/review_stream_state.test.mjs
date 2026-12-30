@@ -45,6 +45,32 @@ test('normalizeStreamedComment returns external comment in diff-view shape', () 
         category: 'review',
         subcategory: 'API Contract',
     });
+
+    const toolResult = normalizeStreamedComment({
+        FilePath: 'b.py',
+        Line: 3,
+        Content: 'unused import',
+        Severity: 'WARNING',
+        Category: 'Maintainability',
+        Subcategory: 'Dead Code',
+        Source: 'tool',
+        ToolName: 'ruff',
+        ToolCategory: 'Code Quality',
+    });
+
+    assert.deepEqual(toolResult, {
+        file_path: 'b.py',
+        line: 3,
+        content: 'unused import',
+        severity: 'warning',
+        confidence: '',
+        type: '',
+        category: 'Maintainability',
+        subcategory: 'Dead Code',
+        source: 'tool',
+        tool_name: 'ruff',
+        tool_category: 'Code Quality',
+    });
 });
 
 test('extractExternalCommentsFromEvents keeps only external completed batch comments', () => {

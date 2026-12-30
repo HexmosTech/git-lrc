@@ -1,8 +1,28 @@
 // Comment component
 import { renderIcon } from './icons.js';
-import { waitForPreact, getBadgeClass, copyToClipboard } from './utils.js';
+import { waitForPreact, copyToClipboard } from './utils.js';
 import { getFeedbackPopup } from './FeedbackPopup.js';
 import { getRiskBadge } from './RiskBadge.js';
+
+function getToolCategory(comment, fallbackCategory) {
+    if (!comment) return fallbackCategory || '';
+    if (typeof comment === 'object') {
+        return comment.ToolCategory || comment.tool_category || comment.Category || fallbackCategory || '';
+    }
+    return fallbackCategory || 'Static Tools';
+}
+
+function getSeverityIndicator(severity) {
+    switch (String(severity || '').toLowerCase()) {
+        case 'critical':
+            return { label: 'Critical', cls: 'severity-critical' };
+        case 'warning':
+            return { label: 'Warning', cls: 'severity-warning' };
+        case 'info':
+        default:
+            return { label: 'Info', cls: 'severity-info' };
+    }
+}
 
 export async function createComment() {
     const { html, useEffect, useState } = await waitForPreact();
@@ -68,9 +88,11 @@ export async function createComment() {
             }
         };
         
-        const badgeClass = getBadgeClass(comment.Severity);
+        const sevIndicator = getSeverityIndicator(comment.Severity);
         const lineLabel = comment.Line ? `:${comment.Line}` : '';
         const metaItems = [
+            comment.ToolName ? renderMetaItem('Tool', comment.ToolName, 'comment-meta-item-tool') : null,
+            comment.ToolName ? renderMetaItem('Tool Category', getToolCategory(comment, comment.Category) || 'SAST Tools', 'comment-meta-item-tool-category') : null,
             renderMetaItem('Confidence', comment.Confidence),
             renderMetaItem('Type', comment.Type),
             (comment.Category || comment.Subcategory)
@@ -154,24 +176,23 @@ export async function createComment() {
                                             ${renderIcon(html, copied ? 'copied' : 'copyLogs')}
                                         </button>
                                     </div>
-                                    <div class="comment-header">
-                                        <div class="comment-header-main">
-                                            <span class="comment-badge ${badgeClass}">${comment.Severity}</span>
-                                            <span class="comment-location">${filePath}${lineLabel}</span>
-                                            ${renderTimingLabel && html`
-                                                <span class="comment-arrival">${renderTimingLabel}</span>
-                                            `}
-                                        </div>
+                                    <div class="comment-body comment-body-primary">${comment.Content}</div>
+                                    <div class="comment-footer-meta">
+                                        <span class="comment-severity-indicator ${sevIndicator.cls}">
+                                            <span class="comment-severity-dot" aria-hidden="true"></span>
+                                            <span>${sevIndicator.label}</span>
+                                        </span>
+                                        <span class="comment-meta-divider" aria-hidden="true">·</span>
+                                        <span class="comment-location">${filePath}${lineLabel}</span>
+                                        ${metaItems.map((item) => html`
+                                            <span class="comment-meta-divider" aria-hidden="true">·</span>
+                                            ${item}
+                                        `)}
+                                        ${renderTimingLabel && html`
+                                            <span class="comment-meta-divider" aria-hidden="true">·</span>
+                                            <span class="comment-arrival">${renderTimingLabel}</span>
+                                        `}
                                     </div>
-                                    ${metaItems.length > 0 && html`
-                                        <div class="comment-meta-line">
-                                            ${metaItems.map((item, index) => html`
-                                                ${item}
-                                                ${index < metaItems.length - 1 && html`<span class="comment-meta-divider">•</span>`}
-                                            `)}
-                                        </div>
-                                    `}
-                                    <div class="comment-body">${comment.Content}</div>
                                 </div>
                             `
                         }

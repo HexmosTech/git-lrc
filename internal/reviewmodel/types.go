@@ -99,14 +99,27 @@ type ReviewCoverageResponse struct {
 	Envelope *PlanUsageEnvelope     `json:"envelope,omitempty"`
 }
 
+// ToolComment is a flat comment from a static analysis tool, including the file path.
+type ToolComment struct {
+	FilePath   string `json:"file_path"`
+	Line       int    `json:"line"`
+	Content    string `json:"content"`
+	Severity   string `json:"severity"`
+	Confidence string `json:"confidence,omitempty"`
+	Type       string `json:"type,omitempty"`
+	Category   string `json:"category"`
+}
+
 // DiffReviewResponse models the response from GET /api/v1/diff-review/:id.
 type DiffReviewResponse struct {
 	Status       string                 `json:"status"`
 	Summary      string                 `json:"summary,omitempty"`
 	Files        []DiffReviewFileResult `json:"files,omitempty"`
+	ToolComments []ToolComment          `json:"tool_comments,omitempty"`
 	Message      string                 `json:"message,omitempty"`
 	FriendlyName string                 `json:"friendly_name,omitempty"`
 	Envelope     *PlanUsageEnvelope     `json:"envelope,omitempty"`
+	ToolResults  []ToolResultEventData  `json:"tool_results,omitempty"`
 	Quiz         []QuizQuestion         `json:"quiz,omitempty"`
 }
 
@@ -159,11 +172,31 @@ type DiffReviewHunk struct {
 }
 
 type DiffReviewComment struct {
-	Line        int    `json:"line"`
-	Content     string `json:"content"`
-	Severity    string `json:"severity"`
-	Confidence  string `json:"confidence"`
-	Type        string `json:"type"`
-	Category    string `json:"category"`
-	Subcategory string `json:"subcategory"`
+	Line         int    `json:"line"`
+	Content      string `json:"content"`
+	Severity     string `json:"severity"`
+	Confidence   string `json:"confidence"`
+	Type         string `json:"type"`
+	Category     string `json:"category"`
+	Subcategory  string `json:"subcategory"`
+	Source       string `json:"source,omitempty"`
+	ToolName     string `json:"tool_name,omitempty"`
+	ToolCategory string `json:"tool_category,omitempty"`
+}
+
+type ToolFinding struct {
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Col     int    `json:"col"`
+	Rule    string `json:"rule"`
+	Message string `json:"message"`
+}
+
+type ToolResultEventData struct {
+	ToolID      int64         `json:"tool_id"`
+	ToolName    string        `json:"tool_name"`
+	ExitCode    int           `json:"exit_code"`
+	Findings    []ToolFinding `json:"findings"`
+	LinesOfCode int           `json:"lines_of_code"`
+	Stderr      string        `json:"stderr"`
 }
