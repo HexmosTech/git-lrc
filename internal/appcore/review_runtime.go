@@ -367,9 +367,10 @@ func runReviewWithOptions(opts reviewopts.Options) error {
 	// Create ZIP archive, including the raw .lrc/ tree (if present) so
 	// LiveReview can apply Repository Rules.
 	var lrcExtras map[string][]byte
+	var lrcModTimes map[string]time.Time
 	if repoRootPath != "" {
 		var lrcWarnings []string
-		lrcExtras, lrcWarnings, err = lrcrules.CollectZipExtras(repoRootPath)
+		lrcExtras, lrcModTimes, lrcWarnings, err = lrcrules.CollectZipExtrasWithModTimes(repoRootPath)
 		if err != nil {
 			log.Printf("Warning: failed to collect .lrc/ files: %v", err)
 		}
@@ -381,7 +382,7 @@ func runReviewWithOptions(opts reviewopts.Options) error {
 		}
 	}
 
-	zipData, err := reviewapi.CreateZipArchiveWithExtras(diffContent, lrcExtras)
+	zipData, err := reviewapi.CreateZipArchiveWithExtrasAndModTimes(diffContent, lrcExtras, lrcModTimes)
 	if err != nil {
 		return fmt.Errorf("failed to create zip archive: %w", err)
 	}

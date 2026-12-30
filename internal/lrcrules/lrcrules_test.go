@@ -2,9 +2,11 @@ package lrcrules
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -420,5 +422,77 @@ ruff = false
 	noSummaries, noBytes, err := ExtractToolsConfig(emptyData)
 	if err != nil || noSummaries != nil || noBytes != nil {
 		t.Fatalf("expected nil for no tools, got %v, %v, %v", noSummaries, noBytes, err)
+	}
+}
+
+func runGitForTest(t *testing.T, dir string, extraEnv []string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	if len(extraEnv) > 0 {
+		cmd.Env = append(os.Environ(), extraEnv...)
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v failed: %v\n%s", args, err, out)
+	}
+}
+
+func TestCollectZipExtrasWithModTimes_GitCommitVsLocalEdit(t *testing.T) {
+	dir := t.TempDir()
+	runGitForTest(t, dir, nil, "init")
+	runGitForTest(t, dir, nil, "config", "core.hooksPath", filepath.Join(dir, ".git", "hooks"))
+	runGitForTest(t, dir, nil, "config", "user.email", "test@example.com")
+	runGitForTest(t, dir, nil, "config", "user.name", "Test User")
+
+	policyRel := filepath.Join(".lrc", "policy", "tools.toml")
+	policyPath := filepath.Join(dir, policyRel)
+	writeFile(t, policyPath, "[ruff]\nenabled = true\n")
+	commit1Date := "2026-10-15T12:34:56Z"
+	runGitForTest(t, dir, nil, "add", policyRel)
+	runGitForTest(t, dir, []string{
+		"GIT_AUTHOR_DATE=" + commit1Date,
+		"GIT_COMMITTER_DATE=" + commit1Date,
+	}, "commit", "--no-verify", "-m", "add tools policy")
+
+	// A later commit to another file must NOT change tools.toml's commit timestamp.
+	writeFile(t, filepath.Join(dir, "main.py"), "print('hi')\n")
+	commit2Date := "2026-11-20T08:00:00Z"
+	runGitForTest(t, dir, nil, "add", "main.py")
+	runGitForTest(t, dir, []string{
+		"GIT_AUTHOR_DATE=" + commit2Date,
+		"GIT_COMMITTER_DATE=" + commit2Date,
+	}, "commit", "--no-verify", "-m", "unrelated code edit")
+
+	// Set disk mtime to something else to prove clean files use git commit date.
+	staleDisk := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := os.Chtimes(policyPath, staleDisk, staleDisk); err != nil {
+		t.Fatalf("Chtimes failed: %v", err)
+	}
+
+	_, modTimes, warnings, err := CollectZipExtrasWithModTimes(dir)
+	if err != nil {
+		t.Fatalf("CollectZipExtrasWithModTimes failed: %v (warnings=%v)", err, warnings)
+	}
+	wantCommit1, _ := time.Parse(time.RFC3339, commit1Date)
+	got, ok := modTimes[".lrc/policy/tools.toml"]
+	if !ok {
+		t.Fatalf("missing .lrc/policy/tools.toml in modTimes: %+v", modTimes)
+	}
+	if !got.UTC().Equal(wantCommit1) {
+		t.Fatalf("committed tools.toml modTime = %s, want %s", got.UTC(), wantCommit1)
+	}
+
+	// Local uncommitted modification should pick up working-tree mtime.
+	writeFile(t, policyPath, "[ruff]\nenabled = false\n")
+	dirtyTime := time.Date(2026, 11, 29, 10, 20, 30, 0, time.UTC)
+	if err := os.Chtimes(policyPath, dirtyTime, dirtyTime); err != nil {
+		t.Fatalf("Chtimes failed: %v", err)
+	}
+	_, dirtyModTimes, warnings, err := CollectZipExtrasWithModTimes(dir)
+	if err != nil {
+		t.Fatalf("CollectZipExtrasWithModTimes (dirty) failed: %v (warnings=%v)", err, warnings)
+	}
+	gotDirty := dirtyModTimes[".lrc/policy/tools.toml"]
+	if !gotDirty.UTC().Equal(dirtyTime) {
+		t.Fatalf("dirty tools.toml modTime = %s, want %s", gotDirty.UTC(), dirtyTime)
 	}
 }
